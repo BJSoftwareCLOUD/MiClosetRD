@@ -57,7 +57,11 @@ footer{background:var(--noir);color:#fff;border-radius:28px;padding:26px 20px;di
     <button class="p" id="enviar">Entrar</button></form>
     <button id="olvide" class="g0" style="width:100%">Olvidé mi contraseña</button>
     <small id="avisodemo" hidden style="display:block;text-align:center;margin-top:10px">Vista previa: usa una contraseña de prueba.</small>
-    <button id="prueba" hidden style="width:100%;margin-top:10px">Entrar como cliente de prueba</button></div>
+    <div id="pruebas" hidden style="margin-top:14px"><h3>Cuentas de prueba</h3>
+      <button id="prueba" style="width:100%">Entrar como cliente de prueba</button>
+      <button id="pruebaadmin" style="width:100%;margin-top:8px">Entrar como administradora</button>
+      <small style="display:block;margin-top:8px">Cliente: cliente@demo.com. Admin: admin@demo.com. Clave de ambos: demo123. Todo se guarda solo en este navegador.</small>
+      <button class="g0" id="reiniciar" style="width:100%">Borrar las pruebas y empezar de nuevo</button></div></div>
   <div id="perfil" hidden><h2 style="margin:18px 0 14px">Mis datos</h2>
     <form id="fp"><input name="nombre" placeholder="Nombre" required><input name="telefono" type="tel" placeholder="WhatsApp" required><textarea name="direccion" placeholder="Dirección de envío" required></textarea><button class="p">Guardar cambios</button></form>
     <h2 style="margin:24px 0 12px">Cambiar contraseña</h2>
@@ -324,7 +328,13 @@ $("fs").onsubmit = intentar(async e => {
 });
 $("salir").onclick = () => db.auth.signOut();
 if (!DEMO && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-$("prueba").hidden = !DEMO;
+$("pruebas").hidden = !DEMO;
+$("pruebaadmin").onclick = () => location.assign("admin.html");
+$("reiniciar").onclick = intentar(async () => {
+  if (!await confirmar("¿Borrar todos los pedidos y cambios de prueba?")) return;
+  Object.keys(localStorage).filter(k => k.startsWith("mc-")).forEach(k => localStorage.removeItem(k));
+  sessionStorage.clear(); location.reload();
+});
 $("avisodemo").hidden = !DEMO;
 $("prueba").onclick = intentar(async () => { await ok(db.auth.signInWithPassword({ email: "cliente@demo.com", password: "demo123" })); ir("tienda"); });
 db.auth.onAuthStateChange((evento, s) => setTimeout(async () => {
