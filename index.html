@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mi Clóset RD</title><link rel="icon" href="img/logo.png"><link rel="apple-touch-icon" href="img/icono-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#faf1e9"><meta name="apple-mobile-web-app-capable" content="yes"><meta property="og:title" content="Mi Clóset RD"><meta property="og:description" content="Moda, estilo y tendencia"><meta property="og:image" content="img/icono-512.png"><link rel="stylesheet" href="estilo.css"><style>
+.marca{text-align:center;padding:14px 0 20px}.marca img{width:min(80vw,330px);aspect-ratio:1;border-radius:50%;box-shadow:0 22px 44px -20px #14111366}
+.marca h1{font-size:clamp(26px,7.4vw,38px);margin-top:18px}
 .rail{background:var(--noir);color:#fff;border-radius:28px;padding:22px 0 18px;overflow:hidden}
 .rail h1{font-size:clamp(30px,8.5vw,46px);padding:0 20px;max-width:13ch}
 .barra{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;padding:22px 20px 8px;background:linear-gradient(#cfc7c4,#8d8588) 0 22px/100% 3px no-repeat}
@@ -21,7 +23,8 @@
 <div class="top"><div class="w"><img src="img/logo.png" alt=""><b>Mi Clóset RD</b><a class="b g0" target="_blank" rel="noopener" id="ayuda">¿Dudas?</a></div></div>
 <main class="w">
 <section id="tienda">
-  <div class="rail"><h1>Viste bonita, siéntete increíble</h1><div class="barra" id="barra"></div>
+  <div class="marca"><img src="img/logo.png" alt="Mi Clóset RD. Viste bonita, siéntete increíble"><h1>Ropa usada como nueva</h1></div>
+  <div class="rail"><div class="barra" id="barra"></div>
     <div class="pasar"><button id="atras" aria-label="Ver anteriores">‹</button><button id="alante" aria-label="Ver siguientes">›</button></div></div>
   <div style="margin-top:16px"><input id="q" type="search" placeholder="Buscar por nombre o referencia" aria-label="Buscar"></div>
   <div class="chips" id="tallas"></div>
