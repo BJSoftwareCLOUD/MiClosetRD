@@ -1,7 +1,15 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mi Clóset RD</title><link rel="icon" href="img/logo.png"><link rel="apple-touch-icon" href="img/icono-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#faf1e9"><meta name="apple-mobile-web-app-capable" content="yes"><meta property="og:title" content="Mi Clóset RD"><meta property="og:description" content="Moda, estilo y tendencia"><meta property="og:image" content="img/icono-512.png"><link rel="stylesheet" href="estilo.css"><style>
-.marca{text-align:center;padding:14px 0 20px}.marca img{width:min(80vw,330px);aspect-ratio:1;border-radius:50%;box-shadow:0 22px 44px -20px #14111366}
+.fuerza i{display:block;height:6px;border-radius:6px;background:var(--liston);width:0;transition:width .2s}
+.confianza{margin:40px 0 16px}.confianza h2{text-align:center;margin-bottom:14px}.confianza ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.confianza li{background:#fff;border-radius:20px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;box-shadow:0 8px 24px -18px #14111350}
+.confianza li span{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--noir);color:#fff}
+footer{background:var(--noir);color:#fff;border-radius:28px;padding:26px 20px;display:flex;flex-direction:column;gap:12px}footer p{color:#c9c1c4}footer input{color:var(--noir)}.ig{background:#fff;color:var(--noir)}
+.top{transition:background .25s}.top img,.top b{transition:opacity .25s,transform .25s}
+.top.oculta{background:transparent;backdrop-filter:none}.top.oculta img,.top.oculta b{opacity:0;transform:translateY(-8px);pointer-events:none}
+#ayuda{background:#fff;border:1.5px solid var(--line);border-radius:99px;padding:8px 16px}
+.marca{text-align:center;margin-top:-30px;padding:0 0 20px}.marca img{width:min(80vw,330px);aspect-ratio:1;border-radius:50%;box-shadow:0 22px 44px -20px #14111366}
 .marca h1{font-size:clamp(26px,7.4vw,38px);margin-top:18px}
 .rail{background:var(--noir);color:#fff;border-radius:28px;padding:22px 0 18px;overflow:hidden}
 .rail h1{font-size:clamp(30px,8.5vw,46px);padding:0 20px;max-width:13ch}
@@ -19,8 +27,7 @@
 .pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:11px;color:var(--mut);text-align:center}.pasos i{display:block;height:5px;border-radius:5px;background:var(--line);margin-bottom:5px}.pasos .si{color:var(--noir);font-weight:700}.pasos .si i{background:var(--liston)}
 .sube{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px dashed #d5cacb;border-radius:18px;padding:18px;cursor:pointer;font-weight:600}.sube input{position:absolute;opacity:0;width:1px;height:1px}.sube:focus-within{border-color:var(--liston)}
 </style></head><body>
-<div class="demo" id="demo" hidden>Demostración con datos de prueba</div>
-<div class="top"><div class="w"><img src="img/logo.png" alt=""><b>Mi Clóset RD</b><a class="b g0" target="_blank" rel="noopener" id="ayuda">¿Dudas?</a></div></div>
+<div class="top oculta"><div class="w"><img src="img/logo.png" alt=""><b>Mi Clóset RD</b><a class="b g0" target="_blank" rel="noopener" id="ayuda">¿Dudas?</a></div></div>
 <main class="w">
 <section id="tienda">
   <div class="marca"><img src="img/logo.png" alt="Mi Clóset RD. Viste bonita, siéntete increíble"><h1>Ropa usada como nueva</h1></div>
@@ -35,23 +42,49 @@
 <section id="cuenta" hidden>
   <div id="entrar"><h2 style="margin:18px 0 4px">Tu cuenta</h2><p class="m">Para pagar por transferencia y seguir tu envío.</p>
     <div class="chips"><button data-modo="entrar" class="on">Ya tengo cuenta</button><button data-modo="crear">Soy nueva</button></div>
-    <form id="fa"><input name="email" type="email" placeholder="Correo" autocomplete="email" required><input name="password" type="password" placeholder="Contraseña (mínimo 6)" minlength="6" required>
+    <form id="fa"><input name="email" type="email" placeholder="Correo" autocomplete="email" required><input name="password" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <div id="fuerza" class="fuerza" hidden><i></i><small></small></div>
     <div id="extra" hidden style="display:grid;gap:10px"><input name="nombre" placeholder="Nombre"><input name="telefono" type="tel" placeholder="WhatsApp"><textarea name="direccion" placeholder="Dirección de envío"></textarea></div>
     <button class="p" id="enviar">Entrar</button></form>
+    <button id="olvide" class="g0" style="width:100%">Olvidé mi contraseña</button>
+    <small id="avisodemo" hidden style="display:block;text-align:center;margin-top:10px">Vista previa: usa una contraseña de prueba.</small>
     <button id="prueba" hidden style="width:100%;margin-top:10px">Entrar como cliente de prueba</button></div>
   <div id="perfil" hidden><h2 style="margin:18px 0 14px">Mis datos</h2>
     <form id="fp"><input name="nombre" placeholder="Nombre" required><input name="telefono" type="tel" placeholder="WhatsApp" required><textarea name="direccion" placeholder="Dirección de envío" required></textarea><button class="p">Guardar cambios</button></form>
+    <h2 style="margin:24px 0 12px">Cambiar contraseña</h2>
+    <form id="fc"><input name="actual" type="password" placeholder="Contraseña actual" autocomplete="current-password" required><input name="nueva" type="password" placeholder="Contraseña nueva" autocomplete="new-password" required><div id="fuerza2" class="fuerza" hidden><i></i><small></small></div><button class="p">Cambiar contraseña</button></form>
     <button id="salir" class="g0" style="margin-top:12px">Cerrar sesión</button>
     <p class="m" style="margin-top:14px">Para tenerla como app: menú del navegador, Agregar a pantalla de inicio.</p></div>
-</section></main>
+</section>
+<div class="confianza"><h2>Compra con confianza</h2><ul><li><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><b>Contraseña cifrada</b><small>Nadie de la tienda puede verla</small></li><li><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg></span><b>Conexión segura</b><small>Tus datos viajan protegidos</small></li><li><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><b>Comprobante privado</b><small>Solo tú y la tienda lo ven</small></li><li><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></span><b>Sin tarjetas</b><small>No guardamos datos de tarjeta</small></li></ul></div>
+<footer>
+  <h2>Entérate primero</h2><p>Recibe un correo cuando subamos prendas nuevas.</p>
+  <form id="fs"><input name="email" type="email" placeholder="Tu correo" aria-label="Tu correo" autocomplete="email" required><button class="r">Suscribirme</button></form>
+  <a class="b ig" href="https://www.instagram.com/rdmicloset" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>Síguenos en @rdmicloset</a>
+</footer>
+</main>
 <button id="bar" hidden></button>
 <nav class="tabs"><button data-v="tienda" data-i="tienda" class="on">Tienda</button><button data-v="pedidos" data-i="bolsa">Pedidos</button><button data-v="avisos" data-i="campana">Avisos<span class="badge" id="na" hidden></span></button><button data-v="cuenta" data-i="persona">Cuenta</button></nav>
 <dialog id="ficha"></dialog><dialog id="bolsa"></dialog>
 <script type="module">
-import { db, $, esc, rd, wa, foto, ok, intentar, ESTADOS, WHATSAPP, PAYPAL_CLIENT_ID, DEMO, avisar, icono, pintarIconos } from "./comun.js";
+import { db, $, esc, rd, wa, foto, ok, intentar, ESTADOS, WHATSAPP, PAYPAL_CLIENT_ID, DEMO, avisar, preguntar, icono, pintarIconos } from "./comun.js";
 let user = null, prendas = [], vista = "tienda", talla = "", modo = "entrar"; const sel = new Set();
 pintarIconos();
 $("ayuda").href = wa(WHATSAPP, "¡Hola, Mi Clóset RD! Tengo una pregunta.");
+// Reglas de contraseña (actívalas también en Supabase)
+const REGLAS = [[/.{8,}/, "8 caracteres"], [/[a-z]/, "una minúscula"], [/[A-Z]/, "una mayúscula"], [/\d/, "un número"]];
+const faltan = v => REGLAS.filter(r => !r[0].test(v)).map(r => r[1]);
+function medir(v, caja) {
+  const f = faltan(v); $(caja).hidden = !v;
+  $(caja).firstElementChild.style.width = (4 - f.length) * 25 + "%";
+  $(caja).lastElementChild.textContent = f.length ? "Falta: " + f.join(", ") : "Contraseña segura";
+}
+async function correo(body) {
+  if (DEMO) return;
+  const { data } = await db.auth.getSession();
+  // Si el correo falla, la acción principal ya quedó hecha
+  await fetch("/api/notificar", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + data.session?.access_token }, body: JSON.stringify(body) }).catch(() => {});
+}
 const elegidas = () => prendas.filter(p => sel.has(p.id));
 const suma = l => l.reduce((a, p) => a + p.precio, 0);
 const cerrar = '<button class="g0" data-cerrar aria-label="Cerrar">' + icono("x") + '</button>';
@@ -59,8 +92,11 @@ function ir(v) {
   vista = v;
   for (const s of ["tienda","pedidos","avisos","cuenta"]) $(s).hidden = s !== v;
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
-  scrollTo(0, 0); barra(); cargar();
+  scrollTo(0, 0); encabezado(); barra(); cargar();
 }
+// El encabezado solo aparece al bajar (en la tienda el logo grande ya está a la vista)
+function encabezado() { document.querySelector(".top").classList.toggle("oculta", vista === "tienda" && scrollY < 200); }
+addEventListener("scroll", encabezado, { passive: true });
 function barra() {
   const it = elegidas();
   $("bar").hidden = !it.length || vista !== "tienda";
@@ -149,7 +185,7 @@ const cargar = intentar(async () => {
 const pedir = intentar(async b => {
   if (!user) { $("bolsa").close(); ir("cuenta"); return avisar("Entra o crea tu cuenta para pagar por transferencia."); }
   b.disabled = true;
-  try { await ok(db.rpc("crear_pedido", { ids: [...sel] })); sel.clear(); $("bolsa").close(); ir("pedidos"); }
+  try { const nuevo = await ok(db.rpc("crear_pedido", { ids: [...sel] })); correo({ pedido: nuevo, tipo: "pedido" }); sel.clear(); $("bolsa").close(); ir("pedidos"); }
   finally { b.disabled = false; }
 });
 function alternar(id) { sel.has(id) ? sel.delete(id) : sel.add(id); grid(); barra(); }
@@ -193,16 +229,49 @@ $("fa").onsubmit = intentar(async e => {
   e.preventDefault();
   const { email, password, ...data } = Object.fromEntries(new FormData(e.target));
   if (modo === "crear") {
+    if (faltan(password).length) return avisar("Tu contraseña necesita: " + faltan(password).join(", ") + ".");
     const r = await ok(db.auth.signUp({ email, password, options: { data } }));
     if (!r.session) avisar("Revisa tu correo para confirmar la cuenta.");
   } else await ok(db.auth.signInWithPassword({ email, password }));
 });
 $("fp").onsubmit = intentar(async e => { e.preventDefault(); await ok(db.from("perfiles").update(Object.fromEntries(new FormData(e.target))).eq("id", user.id)); avisar("Guardado"); });
+$("fa").elements.password.oninput = e => modo === "crear" ? medir(e.target.value, "fuerza") : ($("fuerza").hidden = true);
+$("fc").elements.nueva.oninput = e => medir(e.target.value, "fuerza2");
+$("fc").onsubmit = intentar(async e => {
+  e.preventDefault();
+  const { actual, nueva } = Object.fromEntries(new FormData(e.target));
+  if (faltan(nueva).length) return avisar("Tu contraseña nueva necesita: " + faltan(nueva).join(", ") + ".");
+  const { data } = await db.auth.getSession(), p = await ok(db.from("perfiles").select().eq("id", data.session.user.id).single());
+  await ok(db.auth.signInWithPassword({ email: p.email, password: actual }));
+  await ok(db.auth.updateUser({ password: nueva }));
+  correo({ tipo: "clave" }); e.target.reset(); $("fuerza2").hidden = true; avisar("Contraseña cambiada.");
+});
+$("olvide").onclick = intentar(async () => {
+  const email = $("fa").elements.email.value.trim();
+  if (!email) return avisar("Escribe tu correo arriba y vuelve a tocar «Olvidé mi contraseña».");
+  if (DEMO) return avisar("En la tienda conectada te llegará un correo para crear una contraseña nueva.");
+  await ok(db.auth.resetPasswordForEmail(email, { redirectTo: location.origin }));
+  avisar("Si ese correo tiene cuenta, te llegará un enlace para cambiar la contraseña.");
+});
+$("fs").onsubmit = intentar(async e => {
+  e.preventDefault();
+  const email = e.target.elements.email.value.trim().toLowerCase();
+  if (DEMO) { await ok(db.from("suscriptores").insert({ email, activo: true })); e.target.reset(); return avisar("Suscripción de prueba guardada. Los correos se envían con la tienda conectada."); }
+  const r = await fetch("/api/suscribir", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+  if (!r.ok) throw new Error(await r.text());
+  e.target.reset(); avisar("Revisa tu correo y confirma la suscripción.");
+});
 $("salir").onclick = () => db.auth.signOut();
 if (!DEMO && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-$("demo").hidden = $("prueba").hidden = !DEMO;
+$("prueba").hidden = !DEMO;
+$("avisodemo").hidden = !DEMO;
 $("prueba").onclick = intentar(async () => { await ok(db.auth.signInWithPassword({ email: "cliente@demo.com", password: "demo123" })); ir("tienda"); });
-db.auth.onAuthStateChange((_, s) => setTimeout(async () => {
+db.auth.onAuthStateChange((evento, s) => setTimeout(async () => {
+  if (evento === "PASSWORD_RECOVERY") {
+    const nueva = await preguntar("Escribe tu contraseña nueva (8 o más, con mayúscula, minúscula y número)", "password");
+    if (nueva && !faltan(nueva).length) { await intentar(async () => { await ok(db.auth.updateUser({ password: nueva })); correo({ tipo: "clave" }); await avisar("Contraseña cambiada."); })(); }
+    else if (nueva !== null) await avisar("La contraseña no cumple las reglas. Vuelve a pedir el enlace.");
+  }
   user = s?.user ?? null;
   // La administradora va directo a su panel
   if (user && await ok(db.rpc("es_admin"))) return location.assign("admin.html");
