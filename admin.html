@@ -28,20 +28,20 @@
   <form id="fm"><input name="id" type="hidden"><label class="pv"><img id="pvi" hidden alt=""><span data-i="foto">Elegir foto</span><input name="archivo" type="file" accept="image/*"></label>
   <input name="nombre" placeholder="Nombre" required><textarea name="descripcion" placeholder="Descripción"></textarea>
   <div class="paso"><input name="talla" placeholder="Talla" required><input name="precio" type="number" min="1" placeholder="Precio RD$" required><input name="stock" type="number" min="0" value="1" placeholder="Cantidad" aria-label="Cantidad" required></div>
-  <label class="ver"><input name="activa" type="checkbox" checked> Visible en la tienda</label><button class="p">Guardar prenda</button></form></dialog>
+  <label class="ver"><input name="activa" type="checkbox" checked> Visible en la tienda</label><label class="ver"><input name="avisar" type="checkbox"> Avisar por correo a las suscriptoras</label><button class="p">Guardar prenda</button></form></dialog>
 <script type="module">
 import { db, $, esc, rd, wa, foto, ok, intentar, ESTADOS, DEMO, avisar, confirmar, preguntar, icono, pintarIconos } from "./comun.js";
 let prendas = [], pedidos = [], filtro = "";
 pintarIconos();
 const tel = t => String(t || "").replace(/\D/g, "").replace(/^(?=\d{10}$)/, "1");
-const vendido = o => o.estado === "pagado" || o.estado === "enviado";
+const vendido = o => ["pagado","enviado","entregado"].includes(o.estado);
 const suma = l => l.reduce((a, o) => a + o.total, 0);
 const vacio = t => `<div class="empty">${t}</div>`;
 const fila = (titulo, sub, derecha) => `<div class="card"><div class="row"><div class="grow"><b>${titulo}</b><br><small>${sub}</small></div><div style="text-align:right">${derecha}</div></div></div>`;
-const FILTROS = [["","Todos"],["comprobante_enviado","Por validar"],["pagado","Por enviar"],["pendiente_pago","Sin pagar"],["enviado","Enviados"]];
+const FILTROS = [["","Todos"],["comprobante_enviado","Por validar"],["pagado","Por enviar"],["pendiente_pago","Sin pagar"],["enviado","Enviados"],["entregado","Entregados"]];
 const cargar = intentar(async () => {
-  let clientes, aj;
-  [pedidos, prendas, clientes, aj] = await Promise.all([ok(db.from("pedidos").select("*, pedido_items(*), perfiles(*)").order("id", { ascending: false })), ok(db.from("prendas").select().order("id")), ok(db.from("perfiles").select()), ok(db.from("ajustes").select().single())]);
+  let clientes, aj, subs;
+  [pedidos, prendas, clientes, aj, subs] = await Promise.all([ok(db.from("pedidos").select("*, pedido_items(*), perfiles(*)").order("id", { ascending: false })), ok(db.from("prendas").select().order("id")), ok(db.from("perfiles").select()), ok(db.from("ajustes").select().single()), ok(db.from("suscriptores").select())]);
   $("fb").elements.datos.value = aj.datos_transferencia;
   const ventas = pedidos.filter(vendido), hoy = new Date();
   const mismo = (o, f) => new Date(o.creado).toDateString() === f.toDateString();
@@ -57,6 +57,8 @@ const cargar = intentar(async () => {
     const suyos = pedidos.filter(o => o.cliente === c.id);
     return fila(esc(c.nombre || c.email), `${esc(c.email)}<br>${suyos.length} pedidos, ${rd(suma(suyos.filter(vendido)))} comprado`, c.telefono ? `<a class="b wa" target="_blank" rel="noopener" href="${esc(wa(tel(c.telefono), `¡Hola ${c.nombre}!`))}">Escribir</a>` : "");
   }).join("") || vacio("Aún no hay clientes.");
+  const activas = subs.filter(x => x.activo);
+  $("cli").innerHTML += `<div class="card"><b>Suscriptoras a novedades: ${activas.length}</b><small>${activas.map(x => esc(x.email)).join("<br>")}</small></div>`;
   pintarPedidos(); pintarProductos();
 });
 function pintarPedidos() {
@@ -65,11 +67,13 @@ function pintarPedidos() {
     const c = o.perfiles, btn = (a, t, cl) => `<button class="${cl}" data-a="${a}" data-id="${o.id}">${t}</button>`;
     const porPagar = ["pendiente_pago","comprobante_enviado"].includes(o.estado);
     return `<div class="card"><div class="row"><span class="tag ${o.estado}">${ESTADOS[o.estado]}</span><span class="grow"></span><h3>${rd(o.total)}</h3></div>
-    <div><b>${esc(c.nombre)}</b><br><small>Pedido #${o.id}. ${esc(c.telefono)}, ${esc(c.email)}<br>${esc(o.direccion)}</small></div>
+    <div><b>${esc(c.nombre)}</b><br><small>Pedido #${o.id}. ${esc(c.telefono)}, ${esc(c.email)}</small></div>
+    <div class="estado" style="background:var(--foto);border-radius:14px;padding:12px"><b>Enviar a ${esc(o.envio?.nombre || c.nombre)}</b><br>${esc(o.direccion)}<br>${esc(o.envio?.telefono || c.telefono)}
+    ${Number.isFinite(o.envio?.lat) && Number.isFinite(o.envio?.lng) ? `<br><a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${o.envio.lat},${o.envio.lng}">Abrir ubicación en el mapa</a>` : ""}</div>
     ${o.pedido_items.map(i => { const p = prendas.find(x => x.id === i.prenda); return `<div class="row"><img class="thumb" src="${esc(foto(p?.foto))}" alt=""><span>${esc(i.nombre)}<br><small>${esc(i.ref)}, talla ${esc(i.talla)}</small></span></div>`; }).join("")}
     ${o.paypal_orden ? `<small>PayPal ${esc(o.paypal_orden)}</small>` : ""}
     <div class="paso">${o.comprobante ? btn("ver", "Ver comprobante", "") : ""}${porPagar ? btn("pagado", "Validar pago", "p") : ""}
-    ${o.estado === "pagado" ? btn("enviado", "Marcar como enviado", "r") : ""}
+    ${o.estado === "pagado" ? btn("enviado", "Marcar como enviado", "r") : ""}${o.estado === "enviado" ? btn("entregado", "Marcar entregado", "p") : ""}
     ${o.estado === "enviado" ? `<a class="b wa" target="_blank" rel="noopener" href="${esc(wa(tel(c.telefono), `¡Hola ${c.nombre}! Tu pedido #${o.id} fue enviado.${o.guia ? " Guía: " + o.guia : ""}`))}">Avisar por WhatsApp</a>` : ""}</div>
     ${porPagar ? btn("cancelado", "Cancelar pedido", "g0") : ""}</div>`;
   }).join("") || vacio("No hay pedidos en este estado.");
@@ -81,11 +85,14 @@ function pintarProductos() {
     <div class="cant"><button data-s="-1" data-id="${p.id}" aria-label="Quitar una">−</button><b>${p.stock}</b><button data-s="1" data-id="${p.id}" aria-label="Sumar una">+</button></div></div>
     <button class="g0" data-edit="${p.id}">Editar</button></div>`).join("") || vacio("No hay prendas con ese nombre.");
 }
-async function correo(id) {
-  if (DEMO) return avisar("Pedido marcado como enviado. El correo al cliente sale cuando se conecte la base de datos.");
+async function enviarCorreo(body) {
   const { data } = await db.auth.getSession();
-  const r = await fetch("/api/notificar", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + data.session.access_token }, body: JSON.stringify({ pedido: id }) });
-  await avisar(r.ok ? "Correo enviado" : "El pedido quedó actualizado, pero el correo no salió: " + await r.text());
+  const r = await fetch("/api/notificar", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + data.session.access_token }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(await r.text());
+}
+async function correo(id) {
+  if (DEMO) return;
+  await enviarCorreo({ pedido: id }).catch(e => avisar("El pedido quedó actualizado, pero el correo no salió: " + e.message));
 }
 const TITULOS = { res: "Inicio", ped: "Pedidos", mer: "Productos", masx: "Más", ven: "Ventas", cli: "Clientes", aju: "Cuentas" };
 function ver(v) {
@@ -97,6 +104,7 @@ function ver(v) {
 function hoja(p) {
   $("fm").reset(); const f = $("fm").elements;
   $("ft").textContent = p ? "Editar " + p.ref : "Nueva prenda";
+  f.avisar.checked = !p;
   if (p) { for (const k of ["id","nombre","descripcion","talla","precio","stock"]) f[k].value = p[k]; f.activa.checked = p.activa; }
   $("pvi").hidden = !p?.foto; if (p?.foto) $("pvi").src = foto(p.foto);
   $("hoja").showModal();
@@ -119,9 +127,9 @@ document.addEventListener("click", intentar(async e => {
   }
   let guia = null;
   if (a === "enviado") { guia = await preguntar("Número de guía o mensajero (opcional)"); if (guia === null) return; }
-  else if (!await confirmar(a === "pagado" ? "¿Ya viste el dinero en tu cuenta del banco?" : "¿Cancelar este pedido?")) return;
+  else if (!await confirmar({ pagado: "¿Ya viste el dinero en tu cuenta del banco?", entregado: "¿El cliente ya recibió el pedido?" }[a] || "¿Cancelar este pedido?")) return;
   await ok(db.rpc("cambiar_estado", { p: id, nuevo: a, n_guia: guia }));
-  if (a === "enviado") await correo(id);
+  await correo(id);
   cargar();
 }));
 $("fm").onsubmit = intentar(async e => {
@@ -131,20 +139,42 @@ $("fm").onsubmit = intentar(async e => {
   for (const k of ["precio","stock"]) fila[k] = Number(f[k].value);
   const img = f.archivo.files[0];
   if (img) { fila.foto = `${Date.now()}.${img.name.split(".").pop()}`; await ok(db.storage.from("prendas").upload(fila.foto, img)); }
-  await ok(f.id.value ? db.from("prendas").update(fila).eq("id", f.id.value) : db.from("prendas").insert(fila));
-  $("hoja").close(); await avisar("Prenda guardada"); cargar();
+  const anunciar = f.avisar.checked && fila.activa && fila.stock > 0;
+  let id = Number(f.id.value);
+  if (id) await ok(db.from("prendas").update(fila).eq("id", id));
+  else id = (await ok(db.from("prendas").insert(fila).select().single()))?.id;
+  let texto = "Prenda guardada";
+  if (anunciar) texto += DEMO ? ". El correo a las suscriptoras sale con la tienda conectada." : await enviarCorreo({ tipo: "novedad", prenda: id }).then(() => " y suscriptoras avisadas.", e => ". El aviso no salió: " + e.message);
+  $("hoja").close(); await avisar(texto); cargar();
 });
 $("fm").onreset = () => { $("fm").elements.id.value = ""; };
 $("fm").elements.archivo.onchange = e => { const f = e.target.files[0]; if (f) { $("pvi").src = URL.createObjectURL(f); $("pvi").hidden = false; } };
 $("cx").onclick = () => $("hoja").close();
 $("q").oninput = pintarProductos;
 $("fb").onsubmit = intentar(async e => { e.preventDefault(); await ok(db.from("ajustes").update({ datos_transferencia: e.target.elements.datos.value }).eq("id", 1)); avisar("Guardado"); });
+// Aviso en el panel cuando llega un comprobante nuevo (revisa cada 15 segundos)
+let vistos = null;
+async function vigilar() {
+  if ($("app").hidden || document.hidden || document.querySelector("dialog[open]")) return;
+  const { data } = await db.from("pedidos").select("*").eq("estado", "comprobante_enviado");
+  if (!data) return;
+  const nuevos = data.filter(o => vistos && !vistos.has(o.id + o.comprobante));
+  vistos = new Set(data.map(o => o.id + o.comprobante));
+  if (!nuevos.length) return;
+  await cargar();
+  const t = Object.assign(document.createElement("button"), { className: "toast", textContent: `Nuevo comprobante del pedido #${nuevos[0].id}. Tocar para revisar` });
+  t.onclick = () => { filtro = "comprobante_enviado"; pintarPedidos(); ver("ped"); t.remove(); };
+  document.body.append(t); setTimeout(() => t.remove(), 12000);
+  navigator.vibrate?.(200);
+}
+setInterval(vigilar, 15000);
+addEventListener("visibilitychange", vigilar);
 async function sesion() {
   let { data } = await db.auth.getSession();
   if (DEMO && !data.session) { await ok(db.auth.signInWithPassword({ email: "admin@demo.com", password: "demo123" })); ({ data } = await db.auth.getSession()); }
   const admin = data.session ? await ok(db.rpc("es_admin")) : false;
   $("fl").hidden = admin; $("app").hidden = !admin; $("demo").hidden = !DEMO;
-  if (admin) cargar(); else if (data.session) avisar("Esta cuenta no es administradora.");
+  if (admin) { await cargar(); vigilar(); } else if (data.session) avisar("Esta cuenta no es administradora.");
 }
 $("fl").onsubmit = intentar(async e => { e.preventDefault(); await ok(db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)))); await sesion(); });
 $("salir").onclick = async () => { await db.auth.signOut(); location.assign("index.html"); };

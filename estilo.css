@@ -20,7 +20,8 @@ form{display:flex;flex-direction:column;gap:10px}svg.i{width:22px;height:22px;fi
 .row{display:flex;align-items:center;gap:12px}.row>.grow{flex:1;min-width:0}
 .thumb{width:58px;height:70px;border-radius:12px;object-fit:cover;background:var(--foto);flex:none}
 .tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:#efe9e8;white-space:nowrap}
-.comprobante_enviado{background:#fff0cc;color:#7a5200}.pendiente_pago{background:#fde4ec;color:var(--liston)}.pagado{background:#e1ecff;color:#1d4c9e}.enviado{background:#dcf3e7;color:var(--ok)}
+.comprobante_enviado{background:#fff0cc;color:#7a5200}.pendiente_pago{background:#fde4ec;color:var(--liston)}.pagado{background:#e1ecff;color:#1d4c9e}.enviado,.entregado{background:#dcf3e7;color:var(--ok)}
+.toast{position:fixed;z-index:20;left:50%;top:12px;transform:translateX(-50%);width:min(92vw,420px);background:var(--liston);color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 12px 30px #0004}
 .empty{text-align:center;padding:50px 20px;color:var(--mut)}
 dialog{border:0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));margin:auto auto 0;width:min(100%,520px);max-width:100%;max-height:92vh;border-radius:28px 28px 0 0;background:var(--paper);color:var(--noir)}
 dialog[open]{animation:sube .28s cubic-bezier(.2,.8,.2,1)}@keyframes sube{from{transform:translateY(40px);opacity:0}}dialog::backdrop{background:#14111399;backdrop-filter:blur(3px)}

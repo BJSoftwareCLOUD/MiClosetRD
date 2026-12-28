@@ -30,7 +30,8 @@ footer{background:var(--noir);color:#fff;border-radius:28px;padding:26px 20px;di
 .it .add{position:absolute;right:8px;top:8px;width:42px;height:42px;padding:0;border-radius:50%;background:#fff;box-shadow:0 4px 14px #0002}.it .add.on{background:var(--liston);color:#fff}
 .it h3{font:600 15px/1.25 Figtree,sans-serif;margin:9px 2px 2px}.it p{margin:0 2px;display:flex;justify-content:space-between;gap:6px}.it p b{font:700 17px var(--d)}
 #bar{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));width:min(94vw,440px);background:var(--liston);border-radius:18px;padding:15px 20px;justify-content:space-between;box-shadow:0 12px 26px #b8134a55;color:#fff}
-.pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:11px;color:var(--mut);text-align:center}.pasos i{display:block;height:5px;border-radius:5px;background:var(--line);margin-bottom:5px}.pasos .si{color:var(--noir);font-weight:700}.pasos .si i{background:var(--liston)}
+.recibo{max-height:220px;border-radius:16px;align-self:center}.estado{border-radius:14px;padding:12px 14px}
+.pasos{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:11px;color:var(--mut);text-align:center}.pasos i{display:block;height:5px;border-radius:5px;background:var(--line);margin-bottom:5px}.pasos .si{color:var(--noir);font-weight:700}.pasos .si i{background:var(--liston)}
 .sube{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px dashed #d5cacb;border-radius:18px;padding:18px;cursor:pointer;font-weight:600}.sube input{position:absolute;opacity:0;width:1px;height:1px}.sube:focus-within{border-color:var(--liston)}
 </style></head><body>
 <div id="splash" aria-hidden="true"><img src="img/logo.png" alt=""><i></i></div>
@@ -75,7 +76,7 @@ footer{background:var(--noir);color:#fff;border-radius:28px;padding:26px 20px;di
 <nav class="tabs"><button data-v="tienda" data-i="tienda" class="on">Tienda</button><button data-v="pedidos" data-i="bolsa">Pedidos</button><button data-v="avisos" data-i="campana">Avisos<span class="badge" id="na" hidden></span></button><button data-v="cuenta" data-i="persona">Cuenta</button></nav>
 <dialog id="ficha"></dialog><dialog id="bolsa"></dialog>
 <script type="module">
-import { db, $, esc, rd, wa, foto, ok, intentar, ESTADOS, WHATSAPP, PAYPAL_CLIENT_ID, DEMO, avisar, preguntar, icono, pintarIconos } from "./comun.js";
+import { db, $, esc, rd, wa, foto, ok, intentar, ESTADOS, WHATSAPP, PAYPAL_CLIENT_ID, DEMO, avisar, confirmar, preguntar, icono, pintarIconos } from "./comun.js";
 let user = null, prendas = [], vista = "tienda", talla = "", modo = "entrar"; const sel = new Set();
 pintarIconos();
 $("ayuda").href = wa(WHATSAPP, "¡Hola, Mi Clóset RD! Tengo una pregunta.");
@@ -131,6 +132,7 @@ function bolsa() {
   $("bolsa").innerHTML = `<div class="x0"><h2>Mi bolsa</h2>${cerrar}</div>${it.map(p => `<div class="row" style="margin-bottom:10px"><img class="thumb" src="${esc(foto(p.foto))}" alt=""><div class="grow"><b>${esc(p.nombre)}</b><br><small>Talla ${esc(p.talla)}</small><br>${rd(p.precio)}</div><button class="g0" data-quitar="${p.id}">Quitar</button></div>`).join("")}
     <div class="row" style="margin:14px 0"><span class="grow">Total</span><h2>${total}</h2></div>
     <button class="p" id="pedir" style="width:100%">Pagar por transferencia</button>
+    <button class="g0" id="vaciar" style="width:100%;margin-top:6px">Vaciar bolsa</button>
     <a class="b wa" target="_blank" rel="noopener" style="width:100%;margin-top:8px" href="${esc(wa(WHATSAPP, `¡Hola, Mi Clóset RD! Quiero pedir:\n${it.map(p => `• [${p.ref}] ${p.nombre} (talla ${p.talla}): ${rd(p.precio)}`).join("\n")}\nTotal: ${total}`))}">Pedir por WhatsApp</a>`;
   if (!$("bolsa").open) $("bolsa").showModal();
 }
@@ -170,14 +172,19 @@ const cargar = intentar(async () => {
   } else if (vista === "pedidos") {
     if (!user) return ir("cuenta");
     const [ped, aj] = await Promise.all([ok(db.from("pedidos").select("*, pedido_items(*)").eq("cliente", user.id).order("id", { ascending: false })), ok(db.from("ajustes").select().single())]);
+    const recibos = {};
+    for (const o of ped) if (o.comprobante) recibos[o.id] = (await db.storage.from("comprobantes").createSignedUrl(o.comprobante, 600)).data?.signedUrl;
     $("pedidos").innerHTML = '<h2 style="margin:18px 0 14px">Mis pedidos</h2>' + (ped.map(o => {
       const refs = o.pedido_items.map(i => `${i.ref} ${i.nombre}`).join(", "), porPagar = ["pendiente_pago","comprobante_enviado"].includes(o.estado);
-      const paso = { pendiente_pago: 1, comprobante_enviado: 2, pagado: 3, enviado: 4, cancelado: 0 }[o.estado];
+      const paso = { pendiente_pago: 1, comprobante_enviado: 2, pagado: 3, enviado: 4, entregado: 5, cancelado: 0 }[o.estado];
+      const lineas = o.pedido_items.map(i => `<div class="row"><span class="grow">${esc(i.nombre)}<br><small>${esc(i.ref)}, ${rd(i.precio)}</small></span>${o.estado === "pendiente_pago" ? `<button class="g0" data-fuera="${o.id}" data-prenda="${i.prenda}">Quitar</button>` : ""}</div>`).join("");
+      const recibo = recibos[o.id] ? (/\.pdf$/i.test(o.comprobante) ? `<a class="b" href="${esc(recibos[o.id])}" target="_blank" rel="noopener">Ver mi comprobante (PDF)</a>` : `<img class="recibo" src="${esc(recibos[o.id])}" alt="Tu comprobante">`) : "";
       return `<div class="card"><div class="row"><h3 class="grow">Pedido #${o.id}</h3><span class="tag ${o.estado}">${ESTADOS[o.estado]}</span></div>
-      ${paso ? `<div class="pasos">${["Pedido","Comprobante","Confirmado","Enviado"].map((t, i) => `<span class="${i < paso ? "si" : ""}"><i></i>${t}</span>`).join("")}</div>` : ""}
-      <p class="m">${esc(refs)}</p><h2>${rd(o.total)}</h2>${o.guia ? `<p>Guía: ${esc(o.guia)}</p>` : ""}
-      ${porPagar ? `<pre>${esc(aj.datos_transferencia || "Te enviamos los datos de la cuenta por WhatsApp.")}</pre><label class="sube">${icono("foto")}${o.comprobante ? "Cambiar comprobante" : "Subir comprobante"}<input type="file" accept="image/*,application/pdf" data-comp="${o.id}"></label><small>Tus prendas quedan reservadas por 24 horas.</small>${PAYPAL_CLIENT_ID && o.estado === "pendiente_pago" ? `<small>O paga con PayPal (se cobra en dólares):</small><div data-pp="${o.id}"></div>` : ""}` : ""}
-      <a class="b" target="_blank" rel="noopener" href="${esc(wa(WHATSAPP, `¡Hola! ${o.estado === "comprobante_enviado" ? "Ya subí el comprobante de" : "Sobre"} mi pedido #${o.id}: ${refs}. Total ${rd(o.total)}.`))}">Hablar por WhatsApp</a></div>`;
+      ${paso ? `<div class="pasos">${["Pedido","Comprobante","Recibido","Enviado","Entregado"].map((t, i) => `<span class="${i < paso ? "si" : ""}"><i></i>${t}</span>`).join("")}</div>` : ""}
+      ${o.estado === "comprobante_enviado" ? '<p class="estado comprobante_enviado"><b>Procesado, pendiente de verificación</b><br>Recibimos tu comprobante y lo estamos revisando.</p>' : o.estado === "pagado" ? '<p class="estado enviado"><b>Pago recibido</b><br>Tu pedido está en proceso de envío.</p>' : ""}
+      ${lineas}<h2>${rd(o.total)}</h2><small>Envío a: ${esc(o.direccion)}</small>${o.guia ? `<p>Guía: ${esc(o.guia)}</p>` : ""}
+      ${porPagar ? `${recibo}<pre>${esc(aj.datos_transferencia || "Te enviamos los datos de la cuenta por WhatsApp.")}</pre><label class="sube">${icono("foto")}${o.comprobante ? "Cambiar comprobante" : "Subir comprobante"}<input type="file" accept="image/*,application/pdf" data-comp="${o.id}"></label><small>Tus prendas quedan reservadas por 24 horas.</small>${PAYPAL_CLIENT_ID && o.estado === "pendiente_pago" ? `<small>O paga con PayPal (se cobra en dólares):</small><div data-pp="${o.id}"></div>` : ""}` : ""}
+      <a class="b" target="_blank" rel="noopener" href="${esc(wa(WHATSAPP, `¡Hola! ${o.estado === "comprobante_enviado" ? "Ya subí el comprobante de" : "Sobre"} mi pedido #${o.id}: ${refs}. Total ${rd(o.total)}.`))}">Hablar por WhatsApp</a>${o.estado === "pendiente_pago" ? `<button class="g0" data-fuera="${o.id}">Cancelar pedido</button>` : ""}</div>`;
     }).join("") || vacio("Todavía no has pedido nada. Elige tu primera prenda en la Tienda."));
     if (PAYPAL_CLIENT_ID) await botonesPaypal();
   } else if (vista === "avisos") {
@@ -190,12 +197,42 @@ const cargar = intentar(async () => {
     for (const k of ["nombre","telefono","direccion"]) $("fp").elements[k].value = p[k] || "";
   }
 });
-const pedir = intentar(async b => {
-  if (!user) { $("bolsa").close(); ir("cuenta"); return avisar("Entra o crea tu cuenta para pagar por transferencia."); }
-  b.disabled = true;
-  try { const nuevo = await ok(db.rpc("crear_pedido", { ids: [...sel] })); correo({ pedido: nuevo, tipo: "pedido" }); sel.clear(); $("bolsa").close(); ir("pedidos"); }
-  finally { b.disabled = false; }
-});
+// Paso 2: revisar las prendas y decir a dónde se envían
+let ubicacion = null, borrador = {};
+async function envio() {
+  const it = elegidas(); if (!it.length) return $("bolsa").close();
+  if (!user) { $("bolsa").close(); ir("cuenta"); return avisar("Entra o crea tu cuenta para pagar por transferencia. Tu bolsa se queda guardada."); }
+  const p = await ok(db.from("perfiles").select().eq("id", user.id).single());
+  const v = { nombre: p.nombre, telefono: p.telefono, direccion: p.direccion, ciudad: "", referencia: "", ...borrador };
+  const campo = (n, t, req = "required", tipo = "text", ac = "off") => `<input name="${n}" type="${tipo}" placeholder="${t}" aria-label="${t}" autocomplete="${ac}" value="${esc(v[n])}" ${req}>`;
+  $("bolsa").innerHTML = `<div class="x0"><h2>Envío</h2>${cerrar}</div>
+    ${it.map(p => `<div class="row" style="margin-bottom:8px"><img class="thumb" src="${esc(foto(p.foto))}" alt=""><div class="grow"><b>${esc(p.nombre)}</b><br>${rd(p.precio)}</div><button class="g0" data-sacar="${p.id}">Quitar</button></div>`).join("")}
+    <div class="row" style="margin:10px 0"><span class="grow">Total</span><h2>${rd(suma(it))}</h2></div>
+    <form id="fe">${campo("nombre", "Quién recibe", "required", "text", "name")}${campo("telefono", "Teléfono", "required", "tel", "tel")}${campo("direccion", "Calle, número y sector", "required", "text", "street-address")}${campo("ciudad", "Ciudad o provincia")}${campo("referencia", "Punto de referencia (opcional)", "")}
+    <button type="button" id="gps" class="${ubicacion ? "wa" : ""}">${icono("pin")}${ubicacion ? "Ubicación agregada" : "Usar mi ubicación actual"}</button>
+    <small id="gpsmsg">${ubicacion ? "Toca de nuevo para actualizarla." : "Opcional. Ayuda a que el envío llegue exacto."}</small>
+    <button class="p">Confirmar pedido</button></form>`;
+  if (!$("bolsa").open) $("bolsa").showModal();
+  $("fe").oninput = () => borrador = Object.fromEntries(new FormData($("fe")));
+  $("gps").onclick = () => {
+    const fallo = () => { $("gpsmsg").textContent = "No pudimos obtener tu ubicación. Permite el acceso en tu navegador o escribe la dirección."; };
+    if (!navigator.geolocation) return fallo();
+    $("gpsmsg").textContent = "Buscando tu ubicación…";
+    navigator.geolocation.getCurrentPosition(pos => {
+      ubicacion = { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) };
+      $("gps").className = "wa"; $("gps").innerHTML = icono("pin") + "Ubicación agregada"; $("gpsmsg").textContent = "Toca de nuevo para actualizarla.";
+    }, fallo, { enableHighAccuracy: true, timeout: 12000 });
+  };
+  $("fe").onsubmit = intentar(async e => {
+    e.preventDefault();
+    const datos = { ...Object.fromEntries(new FormData(e.target)), ...ubicacion }, boton = e.submitter;
+    boton.disabled = true;
+    try {
+      const nuevo = await ok(db.rpc("crear_pedido", { ids: [...sel], envio: datos }));
+      correo({ pedido: nuevo, tipo: "pedido" }); sel.clear(); borrador = {}; ubicacion = null; $("bolsa").close(); ir("pedidos");
+    } finally { boton.disabled = false; }
+  });
+}
 function alternar(id) { sel.has(id) ? sel.delete(id) : sel.add(id); grid(); barra(); }
 document.addEventListener("click", e => {
   const t = e.target.closest("button,[data-ver]"); if (!t) return;
@@ -206,7 +243,14 @@ document.addEventListener("click", e => {
   if (d.ver) ficha(Number(d.ver));
   if (d.quitar) { alternar(Number(d.quitar)); bolsa(); }
   if (t.id === "bar") bolsa();
-  if (t.id === "pedir") pedir(t);
+  if (t.id === "pedir") intentar(envio)();
+  if (t.id === "vaciar") intentar(async () => { $("bolsa").close(); if (await confirmar("¿Vaciar toda tu bolsa?")) { sel.clear(); grid(); barra(); } else bolsa(); })();
+  if (d.sacar) { alternar(Number(d.sacar)); intentar(envio)(); }
+  if (d.fuera) intentar(async () => {
+    if (!await confirmar(d.prenda ? "¿Quitar esta prenda del pedido?" : "¿Cancelar todo el pedido?")) return;
+    await ok(db.rpc(d.prenda ? "quitar_prenda" : "cancelar_mi_pedido", d.prenda ? { p: Number(d.fuera), prenda: Number(d.prenda) } : { p: Number(d.fuera) }));
+    cargar();
+  })();
   if ("talla" in d) { talla = d.talla; document.querySelectorAll("#tallas button").forEach(b => b.classList.toggle("on", b === t)); grid(); }
   if (d.modo) { modo = d.modo; $("extra").hidden = modo !== "crear"; $("enviar").textContent = modo === "crear" ? "Crear cuenta" : "Entrar"; document.querySelectorAll("[data-modo]").forEach(b => b.classList.toggle("on", b === t)); }
 });
@@ -240,7 +284,7 @@ $("pedidos").onchange = intentar(async e => {
   await ok(db.rpc("enviar_comprobante", { p: id, ruta }));
   const { data } = await db.auth.getSession();
   const r = DEMO ? { ok: true } : await fetch("/api/notificar", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + data.session.access_token }, body: JSON.stringify({ pedido: id, tipo: "comprobante" }) }).catch(() => null);
-  avisar(r?.ok ? "Comprobante recibido. La tienda ya fue avisada y te confirmará el pago." : "Comprobante recibido. Toca «Hablar por WhatsApp» para avisar a la tienda."); cargar();
+  avisar(r?.ok ? "Procesado. Tu comprobante está pendiente de verificación y la tienda ya fue avisada." : "Comprobante recibido. Toca «Hablar por WhatsApp» para avisar a la tienda."); cargar();
 });
 $("fa").onsubmit = intentar(async e => {
   e.preventDefault();

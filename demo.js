@@ -1,5 +1,5 @@
 // Base de datos de demostración: imita a Supabase y guarda todo en este navegador.
-const CLAVE = "mc-demo-v1", SES = "mc-ses-" + (location.pathname.includes("admin") ? "admin" : "tienda");
+const CLAVE = "mc-demo-v2", SES = "mc-ses-" + (location.pathname.includes("admin") ? "admin" : "tienda");
 const PRENDAS = [["White Elegance","Un diseño delicado para brillar con elegancia.","S",1500,"white-elegance"],["Nude Elegance","Un diseño sofisticado y femenino que no pasa desapercibido.","M",1000,"nude"],["Timeless Chic","Femenino, delicado y con un encanto especial.","M",700,"timeless"],["Blue Print Set","Un conjunto que roba miradas.","S",700,"blue-set"],["White Wide Leg","Elegancia y comodidad en una sola pieza.","S",700,"wide-leg"],["Satin Glow","Un toque de glamour y delicadeza para destacar.","S",550,"satin-glow"],["Blue Floral","Delicadeza y elegancia en cada detalle.","S",500,"blue-floral"],["Soft Blue","Un toque de delicadeza y estilo para destacar.","M",400,"soft-blue"],["Ivory Top","Simple, delicado y elegante.","S",350,"ivory"],["Black Is Always a Good Idea","Elegante, delicada y con mucho estilo.","M",600,"black-top"],["Pants Camila","Un clásico que nunca falla.","US 2",950,"black-pants"]];
 const ref = id => "FR-" + String(id).padStart(3, "0");
 function inicial() {
@@ -7,7 +7,7 @@ function inicial() {
       { id: "admin", email: "admin@demo.com", password: "demo123", nombre: "Administradora", telefono: "", direccion: "", es_admin: true },
       { id: "cli", email: "cliente@demo.com", password: "demo123", nombre: "Cliente de prueba", telefono: "8095550100", direccion: "Calle de ejemplo 1, Santiago", es_admin: false }],
     prendas: PRENDAS.map(([nombre, descripcion, talla, precio, f], i) => ({ id: i + 1, ref: ref(i + 1), nombre, descripcion, talla, precio, stock: 1, activa: true, foto: `img/${f}.jpg` })),
-    pedidos: [], pedido_items: [], notificaciones: [], ajustes: [{ id: 1, datos_transferencia: "DATOS DE EJEMPLO\nBanco: Banco de prueba\nCuenta de ahorros: 000000000\nTitular: Nombre de ejemplo" }] };
+    pedidos: [], pedido_items: [], notificaciones: [], suscriptores: [], ajustes: [{ id: 1, datos_transferencia: "DATOS DE EJEMPLO\nBanco: Banco de prueba\nCuenta de ahorros: 000000000\nTitular: Nombre de ejemplo" }] };
   // Dos ventas de ejemplo para que el panel no salga vacío
   [["enviado", 9], ["comprobante_enviado", 8]].forEach(([estado, pid], i) => {
     const p = d.prendas[pid - 1];
@@ -28,15 +28,26 @@ const fallo = m => { throw new Error(m); };
 const RPC = {
   es_admin: (d, u) => !!u?.es_admin,
   catalogo: d => d.prendas.filter(p => p.activa && p.stock > 0).map(p => ({ ...p, disponible: Math.max(p.stock - reservadas(d, p.id), 0) })),
-  crear_pedido(d, u, { ids }) {
+  crear_pedido(d, u, { ids, envio }) {
     if (!u) fallo("Inicia sesión para pedir");
-    if (!u.direccion.trim()) fallo("Completa tu dirección de envío en Mi cuenta");
+    if (!envio?.direccion?.trim()) fallo("Escribe la dirección de envío");
+    Object.assign(u, { nombre: envio.nombre, telefono: envio.telefono, direccion: envio.direccion });
     const id = siguiente(d.pedidos), ps = d.prendas.filter(p => ids.includes(p.id) && p.activa);
     for (const p of ps) if (p.stock - reservadas(d, p.id) < 1) fallo(p.nombre + " ya no está disponible");
     if (!ps.length) fallo("El pedido está vacío");
     ps.forEach(p => d.pedido_items.push({ pedido: id, prenda: p.id, ref: p.ref, nombre: p.nombre, talla: p.talla, precio: p.precio }));
-    d.pedidos.push({ id, cliente: u.id, estado: "pendiente_pago", total: ps.reduce((a, p) => a + p.precio, 0), direccion: u.direccion, comprobante: null, guia: null, creado: new Date().toISOString() });
+    d.pedidos.push({ id, cliente: u.id, estado: "pendiente_pago", total: ps.reduce((a, p) => a + p.precio, 0), envio, direccion: [envio.direccion, envio.ciudad, envio.referencia].filter(Boolean).join(", "), comprobante: null, guia: null, creado: new Date().toISOString() });
     return id;
+  },
+  quitar_prenda(d, u, { p, prenda }) {
+    const o = d.pedidos.find(x => x.id === p && x.cliente === u?.id && x.estado === "pendiente_pago") || fallo("Este pedido ya no se puede cambiar");
+    d.pedido_items = d.pedido_items.filter(i => !(i.pedido === p && i.prenda === prenda));
+    const quedan = d.pedido_items.filter(i => i.pedido === p);
+    if (quedan.length) o.total = quedan.reduce((a, i) => a + i.precio, 0); else o.estado = "cancelado";
+  },
+  cancelar_mi_pedido(d, u, { p }) {
+    const o = d.pedidos.find(x => x.id === p && x.cliente === u?.id && x.estado === "pendiente_pago") || fallo("Este pedido ya no se puede cancelar");
+    o.estado = "cancelado";
   },
   enviar_comprobante(d, u, { p, ruta }) {
     const o = d.pedidos.find(x => x.id === p && x.cliente === u?.id) || fallo("Pedido no encontrado");
@@ -49,7 +60,8 @@ const RPC = {
     if (nuevo === "pagado" && porPagar) {
       for (const i of d.pedido_items.filter(i => i.pedido === p)) { const r = d.prendas.find(x => x.id === i.prenda); if (r.stock < 1) fallo("Sin stock: " + r.nombre); r.stock--; }
       aviso(d, o.cliente, `Confirmamos el pago de tu pedido #${p}.`);
-    } else if (nuevo === "enviado" && o.estado === "pagado") aviso(d, o.cliente, `Tu pedido #${p} fue enviado.${n_guia ? " Guía: " + n_guia : ""}`);
+    } else if (nuevo === "entregado" && o.estado === "enviado") aviso(d, o.cliente, `Tu pedido #${p} fue entregado. ¡Gracias!`);
+    else if (nuevo === "enviado" && o.estado === "pagado") aviso(d, o.cliente, `Tu pedido #${p} fue enviado.${n_guia ? " Guía: " + n_guia : ""}`);
     else if (nuevo === "cancelado" && porPagar) aviso(d, o.cliente, `Tu pedido #${p} fue cancelado.`);
     else fallo("Cambio no permitido");
     o.estado = nuevo; if (n_guia) o.guia = n_guia;
@@ -115,6 +127,7 @@ export const demo = {
       d.perfiles.push({ id, email: email.toLowerCase(), password, nombre: "", telefono: "", direccion: "", ...options.data, es_admin: false });
       guardar(d); sesion(id); emitir(); return { data: { session: true }, error: null };
     },
+    async updateUser({ password }) { const d = leer(); actual(d).password = password; guardar(d); return { data: {}, error: null }; },
     async signOut() { sesion(null); emitir(); }
   }
 };
