@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi Clóset RD</title><link rel="icon" href="img/logo.png"><link rel="apple-touch-icon" href="img/icono-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#faf1e9"><meta name="apple-mobile-web-app-capable" content="yes"><meta property="og:title" content="Mi Clóset RD"><meta property="og:description" content="Moda, estilo y tendencia"><meta property="og:image" content="img/icono-512.png"><link rel="stylesheet" href="estilo.css"><style>
+.rail{background:var(--noir);color:#fff;border-radius:28px;padding:22px 0 18px;overflow:hidden}
+.rail h1{font-size:clamp(30px,8.5vw,46px);padding:0 20px;max-width:13ch}
+.barra{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:22px 20px 8px;background:linear-gradient(#cfc7c4,#8d8588) 0 22px/100% 3px no-repeat}
+.percha{flex:0 0 122px;min-width:0;scroll-snap-align:start;background:none;padding:0;flex-direction:column;gap:0;transform-origin:top center;animation:mece 1.8s ease-out 1}
+.percha svg{width:52px;height:34px;margin-top:-8px;fill:none;stroke:#e9e2e0;stroke-width:2;stroke-linecap:round}
+.percha img{width:122px;height:152px;object-fit:cover;border-radius:6px 6px 18px 18px}.percha span{font-size:13px;margin-top:8px;color:#fff}
+@keyframes mece{0%{rotate:5deg}30%{rotate:-3.5deg}55%{rotate:2deg}80%{rotate:-.8deg}100%{rotate:0deg}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,210px),1fr));gap:20px 12px}
+.it{position:relative;min-width:0}.it .ph{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:20px;background:var(--foto);cursor:pointer}
+.it .add{position:absolute;right:8px;top:8px;width:42px;height:42px;padding:0;border-radius:50%;background:#fff;box-shadow:0 4px 14px #0002}.it .add.on{background:var(--liston);color:#fff}
+.it h3{font:600 15px/1.25 Figtree,sans-serif;margin:9px 2px 2px}.it p{margin:0 2px;display:flex;justify-content:space-between;gap:6px}.it p b{font:700 17px var(--d)}
+#bar{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));width:min(94vw,440px);background:var(--liston);border-radius:18px;padding:15px 20px;justify-content:space-between;box-shadow:0 12px 26px #b8134a55;color:#fff}
+.pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:11px;color:var(--mut);text-align:center}.pasos i{display:block;height:5px;border-radius:5px;background:var(--line);margin-bottom:5px}.pasos .si{color:var(--noir);font-weight:700}.pasos .si i{background:var(--liston)}
+.sube{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px dashed #d5cacb;border-radius:18px;padding:18px;cursor:pointer;font-weight:600}.sube input{position:absolute;opacity:0;width:1px;height:1px}.sube:focus-within{border-color:var(--liston)}
+</style></head><body>
+<div class="demo" id="demo" hidden>Demostración con datos de prueba</div>
+<div class="top"><div class="w"><img src="img/logo.png" alt=""><b>Mi Clóset RD</b><a class="b g0" target="_blank" rel="noopener" id="ayuda">¿Dudas?</a></div></div>
+<main class="w">
+<section id="tienda">
+  <div class="rail"><h1>Viste bonita, siéntete increíble</h1><div class="barra" id="barra"></div></div>
+  <div style="margin-top:16px"><input id="q" type="search" placeholder="Buscar por nombre o referencia" aria-label="Buscar"></div>
+  <div class="chips" id="tallas"></div>
+  <div class="grid" id="grid"></div>
+</section>
+<section id="pedidos" hidden></section>
+<section id="avisos" hidden></section>
+<section id="cuenta" hidden>
+  <div id="entrar"><h2 style="margin:18px 0 4px">Tu cuenta</h2><p class="m">Para pagar por transferencia y seguir tu envío.</p>
+    <div class="chips"><button data-modo="entrar" class="on">Ya tengo cuenta</button><button data-modo="crear">Soy nueva</button></div>
+    <form id="fa"><input name="email" type="email" placeholder="Correo" autocomplete="email" required><input name="password" type="password" placeholder="Contraseña (mínimo 6)" minlength="6" required>
+    <div id="extra" hidden style="display:grid;gap:10px"><input name="nombre" placeholder="Nombre"><input name="telefono" type="tel" placeholder="WhatsApp"><textarea name="direccion" placeholder="Dirección de envío"></textarea></div>
+    <button class="p" id="enviar">Entrar</button></form>
+    <button id="prueba" hidden style="width:100%;margin-top:10px">Entrar como cliente de prueba</button></div>
+  <div id="perfil" hidden><h2 style="margin:18px 0 14px">Mis datos</h2>
+    <form id="fp"><input name="nombre" placeholder="Nombre" required><input name="telefono" type="tel" placeholder="WhatsApp" required><textarea name="direccion" placeholder="Dirección de envío" required></textarea><button class="p">Guardar cambios</button></form>
+    <button id="salir" class="g0" style="margin-top:12px">Cerrar sesión</button>
+    <p class="m" style="margin-top:14px">Para tenerla como app: menú del navegador, Agregar a pantalla de inicio.</p></div>
+</section></main>
+<button id="bar" hidden></button>
+<nav class="tabs"><button data-v="tienda" data-i="tienda" class="on">Tienda</button><button data-v="pedidos" data-i="bolsa">Pedidos</button><button data-v="avisos" data-i="campana">Avisos<span class="badge" id="na" hidden></span></button><button data-v="cuenta" data-i="persona">Cuenta</button></nav>
+<dialog id="ficha"></dialog><dialog id="bolsa"></dialog>
+<script type="module">
+import { db, $, esc, rd, wa, foto, ok, intentar, ESTADOS, WHATSAPP, PAYPAL_CLIENT_ID, DEMO, avisar, icono, pintarIconos } from "./comun.js";
+let user = null, prendas = [], vista = "tienda", talla = "", modo = "entrar"; const sel = new Set();
+pintarIconos();
+$("ayuda").href = wa(WHATSAPP, "¡Hola, Mi Clóset RD! Tengo una pregunta.");
+const elegidas = () => prendas.filter(p => sel.has(p.id));
+const suma = l => l.reduce((a, p) => a + p.precio, 0);
+const cerrar = '<button class="g0" data-cerrar aria-label="Cerrar">' + icono("x") + '</button>';
+function ir(v) {
+  vista = v;
+  for (const s of ["tienda","pedidos","avisos","cuenta"]) $(s).hidden = s !== v;
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  scrollTo(0, 0); barra(); cargar();
+}
+function barra() {
+  const it = elegidas();
+  $("bar").hidden = !it.length || vista !== "tienda";
+  $("bar").innerHTML = `<span>Ver mi bolsa (${it.length})</span><span>${rd(suma(it))}</span>`;
+}
+function grid() {
+  const q = $("q").value.trim().toLowerCase();
+  const l = prendas.filter(p => (!talla || p.talla === talla) && `${p.nombre} ${p.ref}`.toLowerCase().includes(q));
+  $("grid").innerHTML = l.map(p => `<article class="it"><img class="ph" data-ver="${p.id}" src="${esc(foto(p.foto))}" alt="${esc(p.nombre)}" loading="lazy">
+    <button class="add ${sel.has(p.id) ? "on" : ""}" data-add="${p.id}" ${p.disponible ? "" : "disabled"} aria-label="Agregar ${esc(p.nombre)}">${sel.has(p.id) ? "✓" : icono("mas")}</button>
+    <h3>${esc(p.nombre)}</h3><p><b>${rd(p.precio)}</b><small>${p.disponible ? "Talla " + esc(p.talla) : "Reservada"}</small></p></article>`).join("") || '<div class="empty" style="grid-column:1/-1">No encontramos prendas así. Prueba otra talla o búsqueda.</div>';
+}
+function ficha(id) {
+  const p = prendas.find(x => x.id === id);
+  $("ficha").innerHTML = `<div class="x0"><small>Ref. ${esc(p.ref)}</small>${cerrar}</div><img src="${esc(foto(p.foto))}" alt="">
+    <h2>${esc(p.nombre)}</h2><p class="m" style="margin:6px 0">${esc(p.descripcion)}</p><div class="row" style="margin-bottom:14px"><h2 class="grow">${rd(p.precio)}</h2><span class="tag">Talla ${esc(p.talla)}</span></div>
+    <div class="row"><button class="p grow" data-add="${p.id}" data-cerrar ${p.disponible ? "" : "disabled"}>${sel.has(p.id) ? "Quitar de la bolsa" : "Agregar a la bolsa"}</button>
+    <a class="b wa" target="_blank" rel="noopener" href="${esc(wa(WHATSAPP, `¡Hola! Me interesa la prenda ${p.ref} (${p.nombre}, talla ${p.talla}).`))}">WhatsApp</a></div>`;
+  $("ficha").showModal();
+}
+function bolsa() {
+  const it = elegidas(); if (!it.length) return $("bolsa").close();
+  const total = rd(suma(it));
+  $("bolsa").innerHTML = `<div class="x0"><h2>Mi bolsa</h2>${cerrar}</div>${it.map(p => `<div class="row" style="margin-bottom:10px"><img class="thumb" src="${esc(foto(p.foto))}" alt=""><div class="grow"><b>${esc(p.nombre)}</b><br><small>Talla ${esc(p.talla)}</small><br>${rd(p.precio)}</div><button class="g0" data-quitar="${p.id}">Quitar</button></div>`).join("")}
+    <div class="row" style="margin:14px 0"><span class="grow">Total</span><h2>${total}</h2></div>
+    <button class="p" id="pedir" style="width:100%">Pagar por transferencia</button>
+    <a class="b wa" target="_blank" rel="noopener" style="width:100%;margin-top:8px" href="${esc(wa(WHATSAPP, `¡Hola, Mi Clóset RD! Quiero pedir:\n${it.map(p => `• [${p.ref}] ${p.nombre} (talla ${p.talla}): ${rd(p.precio)}`).join("\n")}\nTotal: ${total}`))}">Pedir por WhatsApp</a>`;
+  if (!$("bolsa").open) $("bolsa").showModal();
+}
+async function api(ruta, body) {
+  const { data } = await db.auth.getSession();
+  const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + data.session.access_token }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(await r.text());
+  return r;
+}
+let sdk;
+async function botonesPaypal() {
+  sdk ??= new Promise((si, no) => {
+    const s = document.createElement("script");
+    s.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(PAYPAL_CLIENT_ID)}&currency=USD`;
+    s.onload = si; s.onerror = () => { sdk = null; s.remove(); no(new Error("No se pudo cargar PayPal")); };
+    document.head.append(s);
+  });
+  await sdk;
+  for (const caja of document.querySelectorAll("[data-pp]")) {
+    const pedido = Number(caja.dataset.pp);
+    paypal.Buttons({
+      createOrder: intentarPago(async () => (await (await api("/api/paypal", { accion: "crear", pedido })).json()).id),
+      onApprove: intentarPago(async d => { await api("/api/paypal", { accion: "capturar", pedido, orden: d.orderID }); avisar("Pago recibido. Prepararemos tu envío."); cargar(); })
+    }).render(caja);
+  }
+}
+const intentarPago = f => async d => { try { return await f(d); } catch (e) { avisar(e.message); throw e; } };
+const vacio = t => `<div class="empty">${t}</div>`;
+const cargar = intentar(async () => {
+  $("entrar").hidden = !!user; $("perfil").hidden = !user;
+  if (vista === "tienda") {
+    prendas = await ok(db.rpc("catalogo"));
+    for (const id of sel) if (!prendas.some(p => p.id === id && p.disponible)) sel.delete(id);
+    $("barra").innerHTML = prendas.slice(0, 8).map(p => `<button class="percha" data-ver="${p.id}"><svg viewBox="0 0 52 34" aria-hidden="true"><path d="M26 15v-4a5 5 0 1 0-5-5M26 15L4 31h44z"/></svg><img src="${esc(foto(p.foto))}" alt=""><span>${rd(p.precio)}</span></button>`).join("");
+    $("tallas").innerHTML = ["", ...new Set(prendas.map(p => p.talla))].map(t => `<button data-talla="${esc(t)}" class="${t === talla ? "on" : ""}">${t ? "Talla " + esc(t) : "Todo"}</button>`).join("");
+    grid(); barra();
+  } else if (vista === "pedidos") {
+    if (!user) return ir("cuenta");
+    const [ped, aj] = await Promise.all([ok(db.from("pedidos").select("*, pedido_items(*)").eq("cliente", user.id).order("id", { ascending: false })), ok(db.from("ajustes").select().single())]);
+    $("pedidos").innerHTML = '<h2 style="margin:18px 0 14px">Mis pedidos</h2>' + (ped.map(o => {
+      const refs = o.pedido_items.map(i => `${i.ref} ${i.nombre}`).join(", "), porPagar = ["pendiente_pago","comprobante_enviado"].includes(o.estado);
+      const paso = { pendiente_pago: 1, comprobante_enviado: 2, pagado: 3, enviado: 4, cancelado: 0 }[o.estado];
+      return `<div class="card"><div class="row"><h3 class="grow">Pedido #${o.id}</h3><span class="tag ${o.estado}">${ESTADOS[o.estado]}</span></div>
+      ${paso ? `<div class="pasos">${["Pedido","Comprobante","Confirmado","Enviado"].map((t, i) => `<span class="${i < paso ? "si" : ""}"><i></i>${t}</span>`).join("")}</div>` : ""}
+      <p class="m">${esc(refs)}</p><h2>${rd(o.total)}</h2>${o.guia ? `<p>Guía: ${esc(o.guia)}</p>` : ""}
+      ${porPagar ? `<pre>${esc(aj.datos_transferencia || "Te enviamos los datos de la cuenta por WhatsApp.")}</pre><label class="sube">${icono("foto")}${o.comprobante ? "Cambiar comprobante" : "Subir comprobante"}<input type="file" accept="image/*,application/pdf" data-comp="${o.id}"></label><small>Tus prendas quedan reservadas por 24 horas.</small>${PAYPAL_CLIENT_ID && o.estado === "pendiente_pago" ? `<small>O paga con PayPal (se cobra en dólares):</small><div data-pp="${o.id}"></div>` : ""}` : ""}
+      <a class="b" target="_blank" rel="noopener" href="${esc(wa(WHATSAPP, `¡Hola! ${o.estado === "comprobante_enviado" ? "Ya subí el comprobante de" : "Sobre"} mi pedido #${o.id}: ${refs}. Total ${rd(o.total)}.`))}">Hablar por WhatsApp</a></div>`;
+    }).join("") || vacio("Todavía no has pedido nada. Elige tu primera prenda en la Tienda."));
+    if (PAYPAL_CLIENT_ID) await botonesPaypal();
+  } else if (vista === "avisos") {
+    if (!user) return ir("cuenta");
+    const av = await ok(db.from("notificaciones").select().order("id", { ascending: false }));
+    $("avisos").innerHTML = '<h2 style="margin:18px 0 14px">Avisos</h2>' + (av.map(a => `<div class="card">${a.leida ? "" : '<span class="tag pendiente_pago" style="align-self:start">Nuevo</span>'}<b>${esc(a.mensaje)}</b><small>${new Date(a.creada).toLocaleString("es-DO")}</small></div>`).join("") || vacio("Aquí verás cuando confirmemos tu pago y enviemos tu pedido."));
+    await ok(db.from("notificaciones").update({ leida: true }).eq("leida", false)); $("na").hidden = true;
+  } else if (user) {
+    const p = await ok(db.from("perfiles").select().eq("id", user.id).single());
+    for (const k of ["nombre","telefono","direccion"]) $("fp").elements[k].value = p[k] || "";
+  }
+});
+const pedir = intentar(async b => {
+  if (!user) { $("bolsa").close(); ir("cuenta"); return avisar("Entra o crea tu cuenta para pagar por transferencia."); }
+  b.disabled = true;
+  try { await ok(db.rpc("crear_pedido", { ids: [...sel] })); sel.clear(); $("bolsa").close(); ir("pedidos"); }
+  finally { b.disabled = false; }
+});
+function alternar(id) { sel.has(id) ? sel.delete(id) : sel.add(id); grid(); barra(); }
+document.addEventListener("click", e => {
+  const t = e.target.closest("button,[data-ver]"); if (!t) return;
+  const d = t.dataset;
+  if (d.v) ir(d.v);
+  if (d.add) alternar(Number(d.add));
+  if ("cerrar" in d) t.closest("dialog").close();
+  if (d.ver) ficha(Number(d.ver));
+  if (d.quitar) { alternar(Number(d.quitar)); bolsa(); }
+  if (t.id === "bar") bolsa();
+  if (t.id === "pedir") pedir(t);
+  if ("talla" in d) { talla = d.talla; document.querySelectorAll("#tallas button").forEach(b => b.classList.toggle("on", b === t)); grid(); }
+  if (d.modo) { modo = d.modo; $("extra").hidden = modo !== "crear"; $("enviar").textContent = modo === "crear" ? "Crear cuenta" : "Entrar"; document.querySelectorAll("[data-modo]").forEach(b => b.classList.toggle("on", b === t)); }
+});
+$("q").oninput = grid;
+$("pedidos").onchange = intentar(async e => {
+  const id = Number(e.target.dataset.comp), f = e.target.files[0]; if (!id || !f) return;
+  const ruta = `${user.id}/${id}-${Date.now()}.${f.name.split(".").pop()}`;
+  await ok(db.storage.from("comprobantes").upload(ruta, f));
+  await ok(db.rpc("enviar_comprobante", { p: id, ruta }));
+  const { data } = await db.auth.getSession();
+  const r = DEMO ? { ok: true } : await fetch("/api/notificar", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + data.session.access_token }, body: JSON.stringify({ pedido: id, tipo: "comprobante" }) }).catch(() => null);
+  avisar(r?.ok ? "Comprobante recibido. La tienda ya fue avisada y te confirmará el pago." : "Comprobante recibido. Toca «Hablar por WhatsApp» para avisar a la tienda."); cargar();
+});
+$("fa").onsubmit = intentar(async e => {
+  e.preventDefault();
+  const { email, password, ...data } = Object.fromEntries(new FormData(e.target));
+  if (modo === "crear") {
+    const r = await ok(db.auth.signUp({ email, password, options: { data } }));
+    if (!r.session) avisar("Revisa tu correo para confirmar la cuenta.");
+  } else await ok(db.auth.signInWithPassword({ email, password }));
+});
+$("fp").onsubmit = intentar(async e => { e.preventDefault(); await ok(db.from("perfiles").update(Object.fromEntries(new FormData(e.target))).eq("id", user.id)); avisar("Guardado"); });
+$("salir").onclick = () => db.auth.signOut();
+if (!DEMO && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+$("demo").hidden = $("prueba").hidden = !DEMO;
+$("prueba").onclick = intentar(async () => { await ok(db.auth.signInWithPassword({ email: "cliente@demo.com", password: "demo123" })); ir("tienda"); });
+db.auth.onAuthStateChange((_, s) => setTimeout(async () => {
+  user = s?.user ?? null;
+  // La administradora va directo a su panel
+  if (user && await ok(db.rpc("es_admin"))) return location.assign("admin.html");
+  if (user) { const { count } = await db.from("notificaciones").select("*", { count: "exact", head: true }).eq("leida", false); $("na").textContent = count; $("na").hidden = !count; }
+  cargar();
+}));
+</script></body></html>
